@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Я тебя люблю</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+body{display:grid;place-items:center}
+svg{width:min(96vw,88vh);height:auto;max-height:96vh;overflow:visible}
+</style>
+</head>
+<body>
+<svg id="heart" viewBox="0 0 600 560" xmlns="http://www.w3.org/2000/svg" aria-label="Сердце из признаний в любви">
+<defs>
+<path id="shape" d="M300 155 C260 72 192 38 119 62 C35 88 17 169 44 247 C75 340 187 432 300 520 C413 432 525 340 556 247 C583 169 565 88 481 62 C408 38 340 72 300 155 Z"/>
+<clipPath id="clip"><use href="#shape"/></clipPath>
+<linearGradient id="pink" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#ffb5d7"/><stop offset=".5" stop-color="#ff4d9d"/><stop offset="1" stop-color="#ff8bc5"/>
+</linearGradient>
+</defs>
+<g id="inside" clip-path="url(#clip)"></g>
+<g id="edge"></g>
+</svg>
+<script>
+const NS="http://www.w3.org/2000/svg";
+const words=[
+"Я тебя люблю","I love you","Je t’aime","Te amo","Ti amo",
+"Ich liebe dich","我爱你","愛してる","사랑해","Eu te amo",
+"Ik hou van jou","Jag älskar dig","Jeg elsker dig","Jeg elsker deg",
+"Rakastan sinua","Kocham cię","Szeretlek","Te iubesc","Volim te",
+"Seni seviyorum","أحبك","मैं तुमसे प्यार करता हूँ","আমি তোমাকে ভালোবাসি",
+"Я цябе кахаю","Я тебе кохаю","Σ’ αγαπώ","Ljubim te","Të dua",
+"Ma armastan sind","Aš tave myliu","Es tevi mīlu","Miluji tě",
+"Ľúbim ťa","Tôi yêu bạn","Aku cinta kamu","Mahal kita",
+"ฉันรักคุณ","אני אוהב אותך","دوستت دارم","Ես քեզ սիրում եմ",
+"მიყვარხარ","Би чамд хайртай","Мен сені жақсы көремін",
+"Ngiyakuthanda","Ninakupenda","Aloha wau iā ʻoe","Tá grá agam duit",
+"Maite zaitut","T’estimo","Ek het jou lief","Обичам те"
+];
+const colors=["#ff78b5","#ff9fca","#f85caa","#ffc0de","#ff529c"];
+const shape=document.getElementById("shape"), edge=document.getElementById("edge"), inside=document.getElementById("inside");
+const length=shape.getTotalLength();
+const items=[];
+function text(parent,word,x,y,size,angle,color){
+ const el=document.createElementNS(NS,"text");
+ el.textContent=word;
+ el.setAttribute("x","0");el.setAttribute("y","0");
+ el.setAttribute("text-anchor","middle");
+ el.setAttribute("dominant-baseline","central");
+ el.setAttribute("font-family","Georgia, 'Times New Roman', serif");
+ el.setAttribute("font-style","italic");
+ el.setAttribute("font-size",size);
+ el.setAttribute("fill",color);
+ el.setAttribute("transform",`translate(${x} ${y}) rotate(${angle})`);
+ el.setAttribute("opacity","0");
+ parent.appendChild(el);
+ return el;
+}
+// Both halves share the exact same endpoints at the notch and tip.
+const halves=[
+ {id:'leftCurve',d:'M300 520 C187 432 75 340 44 247 C17 169 35 88 119 62 C192 38 260 72 300 155',reverse:true},
+ {id:'rightCurve',d:'M300 155 C340 72 408 38 481 62 C565 88 583 169 556 247 C525 340 413 432 300 520',reverse:false}
+];
+let seed=17;
+function rand(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
+function pick(a){return a[Math.floor(rand()*a.length)]}
+const measure=document.createElement("canvas").getContext("2d");
+function width(s,size){measure.font=`italic ${size}px Georgia, "Times New Roman", serif`;return measure.measureText(s).width}
+function text(parent,word,x,y,size,angle,color){
+ const el=document.createElementNS(NS,"text");
+ el.textContent=word;el.setAttribute("x","0");el.setAttribute("y","0");
+ el.setAttribute("text-anchor","middle");el.setAttribute("dominant-baseline","central");
+ el.setAttribute("font-family","Georgia, 'Times New Roman', serif");el.setAttribute("font-style","italic");
+ el.setAttribute("font-size",size);el.setAttribute("fill",color);
+ el.setAttribute("transform",`translate(${x} ${y}) rotate(${angle})`);
+ el.setAttribute("opacity","0");parent.appendChild(el);return el;
+}
+for(const half of halves){
+ const path=document.createElementNS(NS,'path');path.id=half.id;path.setAttribute('d',half.d);
+ document.querySelector('defs').appendChild(path);
+ const len=path.getTotalLength(), size=14;
+ // Measure the entire line, then distribute it across the full curve.
+ const parts=[];let total=0;
+ while(total<len){const word=pick(words),w=width(word+' ',size);parts.push({word,w});total+=w;}
+ const scale=len/total;let offset=0;
+ for(const part of parts){
+  const el=document.createElementNS(NS,'text');
+  el.setAttribute('font-family',"Georgia, 'Times New Roman', serif");
+  el.setAttribute('font-style','italic');el.setAttribute('font-size',size);
+  el.setAttribute('fill',pick(colors));el.setAttribute('opacity','0');
+  const tp=document.createElementNS(NS,'textPath');tp.setAttribute('href','#'+half.id);
+  tp.setAttribute('startOffset',offset);tp.textContent=part.word;
+  el.setAttribute('textLength',part.w*scale-2);el.setAttribute('lengthAdjust','spacingAndGlyphs');
+  el.appendChild(tp);edge.appendChild(el);
+  const progress=(offset+part.w*scale/2)/len;
+  items.push({el,t:(half.reverse?1-progress:progress)*6000});
+  offset+=part.w*scale;
+ }
+}
+const test=document.createElementNS(NS,"svg");
+const probe=document.getElementById("heart");
+const point=probe.createSVGPoint();
+function contains(x,y){point.x=x;point.y=y;return shape.isPointInFill(point)}
+for(let y=78;y<510;y+=19){
+ let left=null,right=null;
+ for(let x=30;x<=570;x+=2){
+  if(contains(x,y-8)&&contains(x,y+8)){
+   if(left===null)left=x;
+   right=x;
+  }
+ }
+ if(left===null)continue;
+ // Separate the two lobes at the top.
+ let segments=[],start=null;
+ for(let x=left;x<=right+2;x+=2){
+  const ok=x<=right&&contains(x,y-8)&&contains(x,y+8);
+  if(ok&&start===null)start=x;
+  if(!ok&&start!==null){segments.push([start,x-2]);start=null}
+ }
+ for(const [l,r] of segments){
+  let x=l+5;
+  while(x<r-20){
+   const word=pick(words),size=14,w=width(word,size);
+   if(x+w>r-5)break;
+   const el=text(inside,word,x+w/2,y,size,0,pick(colors));
+   items.push({el,t:6500+rand()*6500});
+   x+=w+7;
+  }
+ }
+}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(reduced){items.forEach(o=>o.el.setAttribute("opacity","1"))}
+else{
+ let start;
+ function frame(now){
+  if(start===undefined)start=now;
+  const t=(now-start)%18000;
+  for(const o of items){
+   const alpha=Math.max(0,Math.min(1,(t-o.t)/350));
+   o.el.setAttribute("opacity",alpha);
+  }
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
